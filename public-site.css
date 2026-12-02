@@ -59,8 +59,14 @@ img { max-width: 100%; height: auto; }
 .service-feature-copy .text-link { color: var(--charcoal); }
 .how-we-work { background: var(--paper); }
 .process-list { display: grid; border-top: 1px solid var(--line); }
-.process-step { display: grid; grid-template-columns: 44px 1fr; gap: 18px; padding: 23px 0; border-bottom: 1px solid var(--line); }
-.process-number { color: var(--muted); font-size: .75rem; letter-spacing: .1em; }
+.process-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  padding: 23px 0;
+  border-bottom: 1px solid var(--line);
+}
+.process-number { display: none; }
 .process-step h3 { margin: 0; font-size: 1.35rem; font-weight: 400; }
 .process-step p { max-width: 530px; margin: 7px 0 0; color: var(--muted); }
 .work-preview { background: var(--charcoal); color: var(--white); }
