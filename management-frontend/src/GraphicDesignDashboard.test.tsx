@@ -63,7 +63,7 @@ describe('Graphic Design dashboard publishing controls', () => {
 
     render(<GraphicDesignDashboard email="designer@example.test" onLogout={() => undefined} onSessionExpired={() => undefined} loggingOut={false} logoutError="" />)
 
-    await screen.findByText('Workspace overview')
+    await screen.findByRole('heading', { level: 1, name: 'Portfolio' })
     fireEvent.click(screen.getByRole('button', { name: 'Portfolio' }))
     await screen.findByRole('heading', { level: 1, name: 'Portfolio' })
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }))
@@ -87,13 +87,10 @@ describe('Graphic Design dashboard publishing controls', () => {
     expect(screen.getByRole('status').textContent).toContain('Content unpublished.')
   })
 
-  it('keeps tasks, assets and settings in their own sections and creates a portfolio draft', async () => {
+  it('shows only portfolio and settings and creates a portfolio draft', async () => {
     let content = [item]
-    const task = { id: 3, title: 'Homepage banner', description: 'Prepare launch artwork', deadline: null, status: 'Pending' }
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = String(input)
-      if (path === '/api/graphic-design/tasks') return response({ tasks: [task] })
-      if (path === '/api/graphic-design/assets') return response({ assets: [] })
       if (path === '/api/auth/csrf') return response({ csrfToken: 'test-csrf-token' })
       if (path === '/api/graphic-design/content' && init?.method === 'POST') {
         content = [...content, {
@@ -111,29 +108,13 @@ describe('Graphic Design dashboard publishing controls', () => {
 
     render(<GraphicDesignDashboard email="designer@example.test" onLogout={() => undefined} onSessionExpired={() => undefined} loggingOut={false} logoutError="" />)
 
-    await screen.findByText('Workspace overview')
-    expect(screen.getByText('Portfolio projects').parentElement?.textContent).toContain('1')
-    const menuButton = screen.getByRole('button', { name: 'Open navigation menu' })
-    fireEvent.click(menuButton)
-    expect(menuButton.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Dashboard' })).toBe(document.activeElement)
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(menuButton.getAttribute('aria-expanded')).toBe('false')
-    expect(menuButton).toBe(document.activeElement)
+    await screen.findByRole('heading', { level: 1, name: 'Portfolio' })
+    expect(screen.getByRole('button', { name: 'Portfolio' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Dashboard' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Design Tasks' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Design Assets' })).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Design Tasks' }))
-    expect(await screen.findByRole('heading', { level: 2, name: 'Create a design task' })).toBeTruthy()
-    expect(screen.getByText('Homepage banner')).toBeTruthy()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Design Assets' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Design Assets' })).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 2, name: 'Add an image' })).toBeTruthy()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 2, name: 'Password' })).toBeTruthy()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Portfolio' }))
     fireEvent.click(screen.getByRole('button', { name: /New Project/ }))
     fireEvent.change(screen.getByLabelText('Project title'), { target: { value: 'New identity project' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }))
@@ -158,7 +139,7 @@ describe('Graphic Design dashboard publishing controls', () => {
     )
 
     await waitFor(() => expect(onSessionExpired).toHaveBeenCalledTimes(1))
-    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -194,7 +175,7 @@ describe('Graphic Design dashboard publishing controls', () => {
       />,
     )
 
-    await screen.findByText('Workspace overview')
+    await screen.findByRole('heading', { level: 1, name: 'Portfolio' })
     fireEvent.click(screen.getByRole('button', { name: 'Portfolio' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Publish' }))
     fireEvent.click(screen.getByRole('button', { name: 'Publish content' }))
