@@ -86,6 +86,78 @@ describe("MySQL-backed session store", () => {
     }
   });
 
+  it("deletes every session belonging to a specific account", async () => {
+    let query;
+    let values;
+
+    const store = new MySQLSessionStore({
+      async execute(statement, parameters) {
+        query = statement;
+        values = parameters;
+        return [{ affectedRows: 2 }, []];
+      },
+    });
+
+    try {
+      await invoke(store, "deleteUserSessions", 42);
+
+      assert.match(query, /DELETE FROM sessions/);
+      assert.match(query, /JSON_VALID\(data\)/);
+      assert.match(query, /JSON_EXTRACT\(data, '\$\.userId'\)/);
+      assert.deepEqual(values, [42]);
+    } finally {
+      store.close();
+    }
+  });
+
+  it("uses the supplied transaction connection for account session revocation", async () => {
+    let transactionQuery;
+    let transactionValues;
+    let poolCalled = false;
+
+    const connection = {
+      async execute(statement, parameters) {
+        transactionQuery = statement;
+        transactionValues = parameters;
+        return [{ affectedRows: 2 }, []];
+      },
+    };
+
+    const store = new MySQLSessionStore({
+      async execute() {
+        poolCalled = true;
+        throw new Error("The global pool must not be used.");
+      },
+    });
+
+    try {
+      await invoke(store, "deleteUserSessions", 42, connection);
+
+      assert.equal(poolCalled, false);
+      assert.match(transactionQuery, /DELETE FROM sessions/);
+      assert.deepEqual(transactionValues, [42]);
+    } finally {
+      store.close();
+    }
+  });
+
+  it("propagates account session revocation database failures", async () => {
+    const store = new MySQLSessionStore({
+      async execute() {
+        throw new Error("session revocation failed");
+      },
+    });
+
+    try {
+      await assert.rejects(
+        invoke(store, "deleteUserSessions", 42),
+        /session revocation failed/,
+      );
+    } finally {
+      store.close();
+    }
+  });
+
   it("updates expiry, deletes sessions, and clears expired records", async () => {
     const queries = [];
     const store = new MySQLSessionStore({

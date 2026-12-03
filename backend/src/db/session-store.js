@@ -86,6 +86,38 @@ class MySQLSessionStore extends session.Store {
       .catch((error) => complete(callback, error));
   }
 
+  deleteUserSessions(userId, executor = this.pool, callback) {
+    if (typeof executor === "function") {
+      callback = executor;
+      executor = this.pool;
+    }
+
+    if (!executor || typeof executor.execute !== "function") {
+      const error = new Error("A valid database executor is required.");
+      complete(callback, error);
+      return Promise.reject(error);
+    }
+
+    const operation = executor.execute(
+      `DELETE FROM sessions
+       WHERE CASE
+         WHEN JSON_VALID(data) = 1
+         THEN JSON_UNQUOTE(JSON_EXTRACT(data, '$.userId'))
+         ELSE NULL
+       END = CAST(? AS CHAR)`,
+      [userId],
+    ).then(() => undefined);
+
+    if (typeof callback === "function") {
+      operation.then(
+        () => callback(null),
+        (error) => callback(error),
+      );
+    }
+
+    return operation;
+  }
+
   clearExpired(callback) {
     this.pool
       .execute("DELETE FROM sessions WHERE expires <= ?", [

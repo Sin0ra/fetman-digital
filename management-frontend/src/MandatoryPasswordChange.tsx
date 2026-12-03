@@ -95,7 +95,7 @@ function MandatoryPasswordChange({ email, onLogout, loggingOut, onChanged }: Pro
             id="mandatory-new-password"
             type={showPasswords ? 'text' : 'password'}
             autoComplete="new-password"
-            minLength={15}
+            minLength={8}
             maxLength={128}
             required
             value={newPassword}
@@ -107,7 +107,7 @@ function MandatoryPasswordChange({ email, onLogout, loggingOut, onChanged }: Pro
             id="mandatory-password-confirmation"
             type={showPasswords ? 'text' : 'password'}
             autoComplete="new-password"
-            minLength={15}
+            minLength={8}
             maxLength={128}
             required
             value={confirmation}
@@ -124,7 +124,7 @@ function MandatoryPasswordChange({ email, onLogout, loggingOut, onChanged }: Pro
             {showPasswords ? 'Hide passwords' : 'Show passwords'}
           </button>
           <p className="field-note">
-            Choose a unique password of 15–128 characters. Your temporary password cannot be reused.
+            Choose a unique password of 8–128 characters. Your temporary password cannot be reused.
           </p>
           {error && <p className="form-error" role="alert">{error}</p>}
           <button className="button button-primary full-width" type="submit" disabled={saving}>

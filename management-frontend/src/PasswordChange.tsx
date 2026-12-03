@@ -106,7 +106,7 @@ function PasswordChange() {
         open={open}
         variant="confirm"
         title="Change password"
-        description="Enter your current password and choose a new password of at least 15 characters."
+        description="Enter your current password and choose a new password of at least 8 characters."
         confirmLabel="Continue"
         confirmForm="password-change-form"
         busy={busy}
@@ -130,7 +130,7 @@ function PasswordChange() {
             id="new-password"
             type={showPasswords ? 'text' : 'password'}
             autoComplete="new-password"
-            minLength={15}
+            minLength={8}
             maxLength={128}
             required
             value={newPassword}
@@ -141,7 +141,7 @@ function PasswordChange() {
             id="new-password-confirmation"
             type={showPasswords ? 'text' : 'password'}
             autoComplete="new-password"
-            minLength={15}
+            minLength={8}
             maxLength={128}
             required
             value={confirmation}
@@ -155,7 +155,7 @@ function PasswordChange() {
           >
             {showPasswords ? 'Hide passwords' : 'Show passwords'}
           </button>
-          <p className="field-note">Use a unique password with at least 15 characters.</p>
+          <p className="field-note">Use a unique password with at least 8 characters.</p>
           {error && <p className="form-error" role="alert">{error}</p>}
         </form>
       </Dialog>

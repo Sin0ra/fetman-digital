@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "bootstrap:developer": "node src/scripts/bootstrap-developer.js",
-    "test": "node --test"
+    "bootstrap:developer": "node src/scripts/bootstrap-developer.js DEVELOPER",
+    "test": "node --test",
+    "bootstrap:account": "node src/scripts/bootstrap-developer.js",
+    "bootstrap:designer": "node src/scripts/bootstrap-developer.js GRAPHIC_DESIGNER"
   },
   "keywords": [],
   "author": "",
