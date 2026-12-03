@@ -70,9 +70,9 @@ describe("public site maintenance enforcement", () => {
 
     assert.equal(response.status, 200);
     assert.match(html, /Fetman Digital/);
-    assert.match(html, /<section id="portfolio"/);
-    assert.ok(html.includes("Visual work with a point of view."));
-    assert.ok(html.includes("Digital work with a clear purpose."));
+    assert.match(html, /<section class="section work-preview homepage-work" id="portfolio">/);
+    assert.ok(html.includes("Selected work"));
+    assert.ok(html.includes("A small selection of published work."));
   });
 
   it("serves only the branded maintenance page for every public path while ON", async () => {
