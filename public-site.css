@@ -13,7 +13,7 @@ img { max-width: 100%; height: auto; }
 .container { width: min(calc(100% - 40px), var(--max)); margin: 0 auto; }
 .site-header { position: fixed; inset: 0 0 auto; z-index: 20; background: rgba(5,5,5,.96); border-bottom: 1px solid #303030; }
 .site-nav { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-.brand { display: inline-flex; align-items: center; width: 102px; }
+.brand { display: inline-flex; align-items: center; width: 140px; flex-shrink: 0; }
 .brand { height: 68px; }
 .brand img { display: block; width: 100%; height: 68px; object-fit: contain; }
 .nav-toggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 40px; border: 1px solid #555; background: transparent; color: var(--white); font-size: 1.2rem; cursor: pointer; }
@@ -133,7 +133,7 @@ img { max-width: 100%; height: auto; }
 .website-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .enquiry-success, .enquiry-error { padding: 14px; border: 1px solid var(--line); }
 .enquiry-error { color: #8a2020; }
-.footer { padding: 30px 20px; background-color: var(--black); background-image: linear-gradient(rgba(5,5,5,.78), rgba(5,5,5,.9)), url("assets/brand/ChatGPT%20Image%20Nov%2017,%202026,%2008_59_15%20AM.jpg"); background-position: center; background-repeat: no-repeat; background-size: auto 220px; color: var(--silver); font-size: .78rem; }
+.footer { padding: 30px 20px; background-color: var(--black); background-image: linear-gradient(rgba(5,5,5,.78), rgba(5,5,5,.9)), url("assets/brand/fetmanlogo.webp"); background-position: center; background-repeat: no-repeat; background-size: auto 220px; color: var(--silver); font-size: .78rem; }
 .footer-inner { width: min(100%, var(--max)); margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
 .footer-wordmark { color: var(--white); font-size: .78rem; letter-spacing: .13em; text-transform: uppercase; }
 .footer nav { display: flex; flex-wrap: wrap; gap: 16px; }

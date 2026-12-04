@@ -31,6 +31,12 @@ before(async () => {
     path.resolve(__dirname, "../../maintenance.html"),
     path.join(siteDirectory, "maintenance.html"),
   );
+  const brandDirectory = path.join(siteDirectory, "assets", "brand");
+  await fs.mkdir(brandDirectory, { recursive: true });
+  await fs.copyFile(
+    path.resolve(__dirname, "../../assets/brand/fetmanlogo.webp"),
+    path.join(brandDirectory, "fetmanlogo.webp"),
+  );
   privateUploadDirectory = path.join(
     siteDirectory,
     "backend",
@@ -73,6 +79,19 @@ describe("public site maintenance enforcement", () => {
     assert.match(html, /<section class="section work-preview homepage-work" id="portfolio">/);
     assert.ok(html.includes("Selected work"));
     assert.ok(html.includes("A small selection of published work."));
+  });
+
+  it("serves the approved Fetman WebP logo with the correct content type", async () => {
+    state.maintenanceMode = 0;
+    const response = await fetch(`${baseUrl}/assets/brand/fetmanlogo.webp`);
+    const actual = Buffer.from(await response.arrayBuffer());
+    const expected = await fs.readFile(
+      path.resolve(__dirname, "../../assets/brand/fetmanlogo.webp"),
+    );
+
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type") || "", /^image\/webp\b/);
+    assert.deepEqual(actual, expected);
   });
 
   it("serves only the branded maintenance page for every public path while ON", async () => {
