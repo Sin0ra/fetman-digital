@@ -5,6 +5,18 @@ const express = require("express");
 const { readMaintenanceMode, safeErrorCode } = require("./maintenance-mode");
 
 const DEFAULT_SITE_DIRECTORY = path.resolve(__dirname, "../..");
+
+const PUBLIC_PAGE_ROUTES = new Map([
+  ["about", "about.html"],
+  ["graphic-design", "graphic-design.html"],
+  ["it-services", "it-services.html"],
+  ["pricing", "pricing.html"],
+  ["contact", "contact.html"],
+]);
+
+const PUBLIC_PAGE_CANONICAL_URLS = new Map(
+  [...PUBLIC_PAGE_ROUTES].map(([route, fileName]) => [fileName, `/${route}`]),
+);
 const PUBLIC_FILES = new Set([
   "index.html",
   "graphic-design.html",
@@ -89,8 +101,22 @@ function createPublicSiteApp({ pool, siteDirectory = DEFAULT_SITE_DIRECTORY }) {
 
   app.get("*splat", async (request, response, next) => {
     const requestedPath = decodeRequestPath(request.path).replace(/^\/+|\/+$/g, "");
-    const fileName = requestedPath || "index.html";
+    const queryString = request.originalUrl.includes("?")
+      ? request.originalUrl.slice(request.originalUrl.indexOf("?"))
+      : "";
+
+    if (requestedPath === "index.html") {
+      return response.redirect(301, `/${queryString}`);
+    }
+
+    const canonicalUrl = PUBLIC_PAGE_CANONICAL_URLS.get(requestedPath);
+    if (canonicalUrl) {
+      return response.redirect(301, `${canonicalUrl}${queryString}`);
+    }
+
+    const fileName = PUBLIC_PAGE_ROUTES.get(requestedPath) || requestedPath || "index.html";
     if (!PUBLIC_FILES.has(fileName)) return next();
+
     try {
       const contents = await fs.readFile(path.join(siteDirectory, fileName));
       if (/\.html?$/i.test(fileName)) {

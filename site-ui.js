@@ -11,7 +11,7 @@
     navToggle?.setAttribute('aria-expanded', 'false');
   }));
 
-  const legacyRoutes = { pricing: 'pricing.html', contact: 'contact.html', 'it-division': 'it-services.html' };
+  const legacyRoutes = { pricing: '/pricing', contact: '/contact', 'it-division': '/it-services' };
   const legacyHash = window.location.hash.slice(1);
   if (legacyRoutes[legacyHash] && !document.getElementById(legacyHash)) window.location.replace(legacyRoutes[legacyHash]);
 

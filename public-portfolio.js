@@ -131,7 +131,7 @@
     const filters = tools.querySelector('.graphic-design-filters');
     const empty = document.createElement('div');
     empty.className = 'graphic-design-empty-state';
-    empty.innerHTML = '<h4>No published Graphic Design projects yet.</h4><p>Published Graphic Design work will appear here when it is available.</p><a class="text-link" href="contact.html">Discuss a design brief ↗</a>';
+    empty.innerHTML = '<h4>No published Graphic Design projects yet.</h4><p>Published Graphic Design work will appear here when it is available.</p><a class="text-link" href="/contact">Discuss a design brief ↗</a>';
     empty.hidden = true;
     grid.after(empty);
 

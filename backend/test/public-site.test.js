@@ -31,6 +31,19 @@ before(async () => {
     path.resolve(__dirname, "../../maintenance.html"),
     path.join(siteDirectory, "maintenance.html"),
   );
+
+  const publicPages = {
+    "about.html": "About page fixture",
+    "graphic-design.html": "Graphic design page fixture",
+    "it-services.html": "IT services page fixture",
+    "pricing.html": "Pricing page fixture",
+    "contact.html": "Contact page fixture",
+  };
+
+  for (const [fileName, pageContent] of Object.entries(publicPages)) {
+    await fs.writeFile(path.join(siteDirectory, fileName), pageContent);
+  }
+
   const brandDirectory = path.join(siteDirectory, "assets", "brand");
   await fs.mkdir(brandDirectory, { recursive: true });
   await fs.copyFile(
@@ -79,6 +92,52 @@ describe("public site maintenance enforcement", () => {
     assert.match(html, /<section class="section work-preview homepage-work" id="portfolio">/);
     assert.ok(html.includes("Selected work"));
     assert.ok(html.includes("A small selection of published work."));
+  });
+
+
+  it("serves all public pages through clean URLs", async () => {
+    state.maintenanceMode = 0;
+
+    const routes = {
+      "/about": "About page fixture",
+      "/graphic-design": "Graphic design page fixture",
+      "/it-services": "IT services page fixture",
+      "/pricing": "Pricing page fixture",
+      "/contact": "Contact page fixture",
+    };
+
+    for (const [route, expectedContent] of Object.entries(routes)) {
+      const response = await fetch(`${baseUrl}${route}`);
+      assert.equal(response.status, 200, `${route} should return HTTP 200`);
+      assert.match(response.headers.get("content-type") || "", /^text\/html\b/);
+      assert.equal(await response.text(), expectedContent);
+    }
+  });
+
+  it("permanently redirects legacy HTML page URLs to clean URLs", async () => {
+    state.maintenanceMode = 0;
+
+    const redirects = {
+      "/about.html": "/about",
+      "/graphic-design.html": "/graphic-design",
+      "/it-services.html": "/it-services",
+      "/pricing.html": "/pricing",
+      "/contact.html": "/contact",
+      "/index.html": "/",
+    };
+
+    for (const [oldRoute, newRoute] of Object.entries(redirects)) {
+      const response = await fetch(`${baseUrl}${oldRoute}?source=legacy`, {
+        redirect: "manual",
+      });
+
+      assert.equal(response.status, 301, `${oldRoute} should return HTTP 301`);
+      assert.equal(
+        response.headers.get("location"),
+        `${newRoute}?source=legacy`,
+        `${oldRoute} should redirect to ${newRoute} and preserve its query string`,
+      );
+    }
   });
 
   it("serves the approved Fetman WebP logo with the correct content type", async () => {
