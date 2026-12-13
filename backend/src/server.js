@@ -8,22 +8,32 @@ const { MySQLSessionStore } = require("./db/session-store");
 
 async function startServer() {
   const config = loadConfig(); const pool = createPool(config); const sessionStore = new MySQLSessionStore(pool);
-  const frontend = path.resolve(__dirname, "../../management-frontend/dist"); let server;
+  const frontend = path.resolve(__dirname, "../../management-frontend/dist"); let server; let app;
   try {
     if (!fs.existsSync(path.join(frontend, "index.html"))) throw new Error("The management frontend build is missing. Run npm run build first.");
     await ensurePersistentMediaDirectory(config.mediaDirectory);
-    const app = createApp(config, { pool, sessionStore, publicSiteDirectory: path.resolve(__dirname, "../.."), managementFrontendDirectory: frontend, startupReady: false });
+    app = createApp(config, { pool, sessionStore, publicSiteDirectory: path.resolve(__dirname, "../.."), managementFrontendDirectory: frontend, startupReady: false });
     server = app.listen(config.port, config.host); await onceListening(server);
     await pool.query("SELECT 1");
     await pool.query("SELECT id FROM developer_account LIMIT 0");
     await pool.query("SELECT session_id FROM sessions LIMIT 0");
     await pool.query("SELECT setting_key FROM site_settings LIMIT 0");
-    app.locals.startupReady = true;
+    app.locals.markStartupReady();
     console.log("SMTP environment availability", config.smtp.environmentAvailability);
     console.log(`Fetman application listening at http://${config.host}:${config.port}`);
     const shutdown = async () => { await new Promise((resolve) => server.close(resolve)); sessionStore.close(); await pool.end(); };
     process.once("SIGINT", shutdown); process.once("SIGTERM", shutdown);
-  } catch (error) { if (server?.listening) server.close(); sessionStore.close(); await pool.end(); throw error; }
+  } catch (error) {
+    if (app?.locals?.markStartupFailed) app.locals.markStartupFailed();
+
+    if (server?.listening) {
+      await new Promise((resolve) => server.close(resolve));
+    }
+
+    sessionStore.close();
+    await pool.end();
+    throw error;
+  }
 }
 async function ensurePersistentMediaDirectory(directory) {
   try {

@@ -26,9 +26,31 @@ const MANAGEMENT_PATHS = new Set([
 ]);
 const INDEXABLE_HOSTNAMES = new Set(["fetmandigital.com", "www.fetmandigital.com"]);
 
-function createApp(config, { pool, sessionStore, publicSiteDirectory, managementFrontendDirectory, startupReady = true, loginLimit } = {}) {
+function createApp(config, { pool, sessionStore, publicSiteDirectory, managementFrontendDirectory, startupReady = true, startupReadyTimeoutMs = 10000, loginLimit } = {}) {
   if (!pool || !sessionStore) throw new Error("A database pool and persistent session store are required.");
-  const app = express(); app.locals.startupReady = startupReady; app.disable("x-powered-by"); app.set("trust proxy", 1);
+  const app = express();
+  let resolveStartupReady;
+  let rejectStartupReady;
+  const startupReadyPromise = startupReady
+    ? Promise.resolve()
+    : new Promise((resolve, reject) => {
+        resolveStartupReady = resolve;
+        rejectStartupReady = reject;
+      });
+  startupReadyPromise.catch(() => {});
+  app.locals.startupReady = startupReady;
+  app.locals.startupReadyPromise = startupReadyPromise;
+  app.locals.markStartupReady = () => {
+    if (app.locals.startupReady) return;
+    app.locals.startupReady = true;
+    resolveStartupReady?.();
+  };
+  app.locals.markStartupFailed = () => {
+    if (app.locals.startupReady) return;
+    rejectStartupReady?.(new Error("Application startup failed."));
+  };
+  app.disable("x-powered-by");
+  app.set("trust proxy", 1);
   app.use((request, response, next) => {
     const hostname = hostnameFromHostHeader(request.headers.host);
     if (!INDEXABLE_HOSTNAMES.has(hostname)) response.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
@@ -52,7 +74,30 @@ function createApp(config, { pool, sessionStore, publicSiteDirectory, management
     return next();
   });
   app.use(helmet({ contentSecurityPolicy: false }));
-  app.use((_request, response, next) => app.locals.startupReady ? next() : response.status(503).json({ error: "Service unavailable" }));
+  app.use(async (request, response, next) => {
+    if (app.locals.startupReady || request.path === "/api/health") {
+      return next();
+    }
+
+    let timeout;
+    try {
+      await Promise.race([
+        app.locals.startupReadyPromise,
+        new Promise((_, reject) => {
+          timeout = setTimeout(
+            () => reject(new Error("STARTUP_READINESS_TIMEOUT")),
+            startupReadyTimeoutMs,
+          );
+          timeout.unref?.();
+        }),
+      ]);
+      return next();
+    } catch {
+      return response.status(503).json({ error: "Service unavailable" });
+    } finally {
+      if (timeout) clearTimeout(timeout);
+    }
+  });
   app.use(express.json({ limit: "100kb" }));
   app.use(session({ name: "fetman.sid", secret: config.sessionSecret, store: sessionStore, resave: false, saveUninitialized: false, rolling: true, cookie: { httpOnly: true, secure: config.environment === "production", sameSite: "lax", maxAge: 8 * 60 * 60 * 1000, path: "/" } }));
   app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 150, standardHeaders: "draft-8", legacyHeaders: false }));
