@@ -4,15 +4,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import userEvent from '@testing-library/user-event'
 
 const websiteHtml = readFileSync(resolve(process.cwd(), '../index.html'), 'utf8')
+const websiteCss = readFileSync(resolve(process.cwd(), '../public-site.css'), 'utf8')
 const portfolioScript = readFileSync(resolve(process.cwd(), '../public-portfolio.js'), 'utf8')
 
 function prepareWebsite() {
   const parsed = new DOMParser().parseFromString(websiteHtml, 'text/html')
   const portfolio = parsed.querySelector('#portfolio')
   const managedPortfolios = parsed.querySelector('#managed-portfolios')
-  const artworkModal = parsed.querySelector('[data-graphic-artwork-modal]')
   const itDivision = parsed.querySelector('#it-division')
-  document.body.innerHTML = `${portfolio?.outerHTML || ''}${managedPortfolios?.outerHTML || ''}${artworkModal?.outerHTML || ''}${itDivision?.outerHTML || ''}`
+  document.body.innerHTML = `${portfolio?.outerHTML || ''}${managedPortfolios?.outerHTML || ''}${itDivision?.outerHTML || ''}`
   return document.querySelector('#portfolio .portfolio-collection .row') as HTMLElement
 }
 
@@ -29,23 +29,23 @@ describe('public portfolio integration', () => {
     expect(document.querySelector('#graphic-design-portfolio')).not.toBeNull()
   })
 
-  it('keeps the requested light and dark section text palettes explicit', () => {
-    expect(websiteHtml).toContain('color: rgba(255, 255, 255, .82)')
-    expect(websiteHtml).toContain('.it-division .section-heading h2')
-    expect(websiteHtml).toContain('color: var(--ink)')
+  it('uses the current light and dark section styles', () => {
+    expect(websiteCss).toContain('.section-light { background: var(--paper); }')
+    expect(websiteCss).toContain('.section-dark { background: var(--charcoal); color: var(--white); }')
+    expect(websiteCss).toContain('.section-dark .section-heading p')
+    expect(websiteCss).toContain('color: var(--silver)')
   })
 
-  it('uses an editorial responsive grid and avoids masonry measurements', () => {
-    expect(websiteHtml).toContain('grid-template-columns: repeat(12, minmax(0, 1fr))')
-    expect(websiteHtml).toContain('grid-column: span 7')
-    expect(websiteHtml).toContain('grid-column: span 5')
+  it('uses the current responsive portfolio grid without masonry measurements', () => {
+    expect(websiteCss).toContain('.managed-project-grid { display: grid; grid-template-columns: 1fr;')
+    expect(websiteCss).toContain('.graphic-design-gallery .managed-project-grid { grid-template-columns: repeat(3, minmax(0, 1fr));')
+    expect(websiteCss).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))')
+    expect(websiteCss).toContain('object-fit: cover')
+    expect(websiteCss).toContain('prefers-reduced-motion: reduce')
     expect(portfolioScript).not.toContain('gridRowEnd')
     expect(portfolioScript).not.toContain('ResizeObserver')
     expect(portfolioScript).not.toContain('setInterval')
-    expect(websiteHtml).toContain('object-fit: contain')
-    expect(websiteHtml).toContain('prefers-reduced-motion: reduce')
-    expect(websiteHtml).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))')
-    expect(websiteHtml).toContain('grid-template-columns: 1fr')
+    expect(portfolioScript).not.toContain('applyEditorialLayout')
   })
 
   it('uses the single published imageUrl without autoplay or duplicated artwork', async () => {
@@ -208,10 +208,10 @@ describe('public portfolio integration', () => {
     await userEvent.click(designCollection.querySelector('[data-graphic-filter="campaigns"]') as HTMLElement)
     expect(designCollection.querySelector('.portfolio-item:not([hidden])')?.textContent).toContain('Second design project')
     expect(designCollection.querySelector('.portfolio-item:not([hidden])')?.textContent).not.toContain('First design project')
-    expect(designCollection.querySelector('.portfolio-item:not([hidden])')?.classList.contains('editorial-featured')).toBe(true)
+    expect(designCollection.querySelector('.portfolio-item:not([hidden])')?.classList.contains('editorial-featured')).toBe(false)
   })
 
-  it('composes three projects as one feature with two supporting cards', async () => {
+  it('renders multiple Graphic Design projects without obsolete editorial layout classes', async () => {
     prepareWebsite()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ projects: [
       { title: 'Featured project', department: 'Graphic Design', category: 'Branding', description: 'Feature.', imageUrl: '/feature.webp', projectUrl: '' },
@@ -223,24 +223,34 @@ describe('public portfolio integration', () => {
     const grid = document.querySelector('[data-portfolio-department="Graphic Design"]') as HTMLElement
     await vi.waitFor(() => expect(grid.querySelectorAll('.portfolio-item')).toHaveLength(3))
 
-    expect(grid.querySelector('.portfolio-item:nth-child(1)')?.classList.contains('editorial-featured')).toBe(true)
-    expect(grid.querySelector('.portfolio-item:nth-child(2)')?.classList.contains('editorial-support-top')).toBe(true)
-    expect(grid.querySelector('.portfolio-item:nth-child(3)')?.classList.contains('editorial-support-bottom')).toBe(true)
+    for (const card of grid.querySelectorAll('.portfolio-item')) {
+      expect(card.classList.contains('editorial-featured')).toBe(false)
+      expect(card.classList.contains('editorial-support-top')).toBe(false)
+      expect(card.classList.contains('editorial-support-bottom')).toBe(false)
+    }
   })
 
-  it.each([
-    [1, ['editorial-featured']],
-    [2, ['editorial-half', 'editorial-half']],
-    [6, ['editorial-wide', 'editorial-narrow', 'editorial-wide', 'editorial-narrow', 'editorial-wide', 'editorial-narrow']],
-  ])('recalculates the editorial rhythm for %s visible projects', async (count, expectedClasses) => {
+  it.each([1, 2, 3, 6])('keeps %s visible projects free of obsolete editorial classes', async (count) => {
     prepareWebsite()
-    const projects = Array.from({ length: count }, (_, index) => ({ title: `Project ${index + 1}`, department: 'Graphic Design', category: 'Branding', description: 'Project.', imageUrl: `/project-${index + 1}.webp`, projectUrl: '' }))
+    const projects = Array.from({ length: count }, (_, index) => ({
+      title: `Project ${index + 1}`,
+      department: 'Graphic Design',
+      category: 'Branding',
+      description: 'Project.',
+      imageUrl: `/project-${index + 1}.webp`,
+      projectUrl: '',
+    }))
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ projects }) }))
 
     window.eval(portfolioScript)
     const grid = document.querySelector('[data-portfolio-department="Graphic Design"]') as HTMLElement
     await vi.waitFor(() => expect(grid.querySelectorAll('.portfolio-item')).toHaveLength(count))
-    expect([...grid.querySelectorAll('.portfolio-item')].map((card) => expectedClasses.find((name) => card.classList.contains(name)))).toEqual(expectedClasses)
+
+    for (const card of grid.querySelectorAll('.portfolio-item')) {
+      expect(card.classList.contains('editorial-featured')).toBe(false)
+      expect(card.classList.contains('editorial-wide')).toBe(false)
+      expect(card.classList.contains('editorial-narrow')).toBe(false)
+    }
   })
 
   it('renders untitled Graphic Design artwork without a blank heading', async () => {
@@ -257,23 +267,32 @@ describe('public portfolio integration', () => {
     expect(designCollection.querySelector('img')?.getAttribute('alt')).toContain('Branding artwork')
   })
 
-  it('opens and closes artwork in an enlarged view without changing the URL', async () => {
-    expect(websiteHtml).toContain('data-graphic-artwork-modal')
-    expect(websiteHtml).toContain('object-fit: contain')
-
+  it('opens a published Graphic Design project through its actual project link', async () => {
     prepareWebsite()
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ projects: [
-      { title: 'First design project', department: 'Graphic Design', category: 'Branding', description: 'First project.', imageUrl: '/first.webp', projectUrl: '' },
-      { title: 'Second design project', department: 'Graphic Design', category: 'Campaign', description: 'Second project.', imageUrl: '/second.webp', projectUrl: '' },
-    ] }) })
-    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ projects: [
+      {
+        title: 'First design project',
+        department: 'Graphic Design',
+        category: 'Branding',
+        description: 'First project.',
+        imageUrl: '/first.webp',
+        projectUrl: 'https://example.test/first',
+      },
+    ] }) }))
+
     window.eval(portfolioScript)
-    const designCollection = document.querySelector('#graphic-design-portfolio') as HTMLElement
-    await vi.waitFor(() => expect(designCollection.textContent).toContain('First design project'))
-    await userEvent.click(designCollection.querySelector('.portfolio-image-link') as HTMLElement)
-    expect(document.querySelector('[data-graphic-artwork-modal]')?.hasAttribute('hidden')).toBe(false)
-    expect(window.location.href).not.toContain('#graphic-artwork')
-    await userEvent.click(document.querySelector('[data-graphic-artwork-close]') as HTMLElement)
-    expect(document.querySelector('[data-graphic-artwork-modal]')?.hasAttribute('hidden')).toBe(true)
+    const designGrid = document.querySelector('[data-portfolio-department="Graphic Design"]') as HTMLElement
+    await vi.waitFor(() => expect(designGrid.querySelector('.portfolio-image-link')).not.toBeNull())
+
+    const link = designGrid.querySelector('.portfolio-image-link') as HTMLAnchorElement
+    expect(link.tagName).toBe('A')
+    expect(link.getAttribute('href')).toBe('https://example.test/first')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+    link.dispatchEvent(click)
+    expect(click.defaultPrevented).toBe(false)
   })
+
 })

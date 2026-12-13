@@ -79,9 +79,10 @@
     // department split in the markup so the owner can classify work without losing
     // older unclassified projects.
     try {
-      const requestedDepartment = departmentGrids.has('Graphic Design') ? 'Graphic Design' : departmentGrids.has('IT') ? 'IT' : '';
-      const endpoint = requestedDepartment ? `/api/public/portfolio?department=${encodeURIComponent(requestedDepartment)}` : '/api/public/portfolio';
-      const response = await fetch(endpoint, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      const response = await fetch('/api/public/portfolio', {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+      });
       if (!response.ok) { loadingMessage?.remove(); graphicGallery?.setError(); graphicGallery?.setLoading(false); return; }
       const result = await response.json();
       if (!Array.isArray(result.projects)) { loadingMessage?.remove(); graphicGallery?.setError(); graphicGallery?.setLoading(false); return; }
@@ -121,78 +122,48 @@
     const tools = document.createElement('div');
     tools.className = 'graphic-design-gallery-tools';
     tools.innerHTML = '<span class="graphic-design-gallery-label">Explore the collection</span><div class="graphic-design-filters" role="tablist" aria-label="Graphic Design categories"></div>';
-    collection.querySelector('.collection-heading')?.after(tools);
+    const collectionHeading = collection.querySelector('.collection-heading');
+    if (collectionHeading) {
+      collectionHeading.after(tools);
+    } else {
+      grid.before(tools);
+    }
     const filters = tools.querySelector('.graphic-design-filters');
     const empty = document.createElement('div');
     empty.className = 'graphic-design-empty-state';
     empty.innerHTML = '<h4>No published Graphic Design projects yet.</h4><p>Published Graphic Design work will appear here when it is available.</p><a class="text-link" href="contact.html">Discuss a design brief ↗</a>';
     empty.hidden = true;
     grid.after(empty);
-    const artworkModal = document.querySelector('[data-graphic-artwork-modal]');
-    const artworkPreview = artworkModal?.querySelector('[data-graphic-artwork-preview]');
-    const artworkTitle = artworkModal?.querySelector('[data-graphic-artwork-title]');
+
     let activeFilter = 'all';
     let loading = true;
-    let artworkRestoreFocus;
     let observer;
     const categoryNames = ['Branding', 'Logos', 'Posters', 'Social Media', 'Packaging', 'Campaigns'];
     const normalized = (value) => String(value || '').trim().toLowerCase();
     const cardsInGrid = () => [...grid.querySelectorAll('.portfolio-item')];
     const matches = (card, query) => !query || card.textContent.toLowerCase().includes(query);
     const showEmptyState = (visible) => { empty.hidden = !visible; };
-    const applyEditorialLayout = (visible) => {
-      const layoutClasses = ['editorial-featured', 'editorial-support-top', 'editorial-support-bottom', 'editorial-half', 'editorial-wide', 'editorial-narrow'];
-      cardsInGrid().forEach((card) => {
-        card.classList.remove(...layoutClasses);
-      });
-      visible.forEach((card, index) => {
-        if (visible.length === 1) card.classList.add('editorial-featured');
-        else if (visible.length === 2) card.classList.add('editorial-half');
-        else if (visible.length === 3) card.classList.add(index === 0 ? 'editorial-featured' : index === 1 ? 'editorial-support-top' : 'editorial-support-bottom');
-        else card.classList.add(index % 2 === 0 ? 'editorial-wide' : 'editorial-narrow');
-      });
-    };
     const refresh = (query = '') => {
       const cards = cardsInGrid();
       const visible = cards.filter((card) => (activeFilter === 'all' || normalized(card.dataset.portfolioCategory) === normalized(activeFilter)) && matches(card, query));
       cards.forEach((card) => { card.hidden = !visible.includes(card); card.classList.toggle('graphic-gallery-card-visible', visible.includes(card)); });
-      applyEditorialLayout(visible);
       showEmptyState(!loading && visible.length === 0);
       return visible;
     };
-    const openArtwork = (card) => {
-      const image = card.querySelector('img');
-      if (!artworkModal || !artworkPreview || !image) return;
-      artworkRestoreFocus = card.querySelector('.portfolio-image-link');
-      artworkPreview.replaceChildren(image.cloneNode(true));
-      artworkPreview.querySelector('img').removeAttribute('loading');
-      if (artworkTitle) artworkTitle.textContent = card.querySelector('.card-title')?.textContent.trim() || 'Graphic artwork';
-      artworkModal.hidden = false;
-      document.body.classList.add('graphic-artwork-modal-open');
-      artworkModal.querySelector('[data-graphic-artwork-close]')?.focus();
-    };
-    const closeArtwork = () => { if (!artworkModal) return; artworkModal.hidden = true; artworkPreview?.replaceChildren(); document.body.classList.remove('graphic-artwork-modal-open'); artworkRestoreFocus?.focus?.(); };
+
     const renderFilters = () => {
       const available = new Set(cardsInGrid().map((card) => normalized(card.dataset.portfolioCategory)));
       const labels = ['All work', ...categoryNames.filter((name) => available.has(normalized(name)))];
       filters.innerHTML = labels.map((label) => { const filterId = label === 'All work' ? 'all' : normalized(label); return `<button type="button" role="tab" aria-selected="${filterId === activeFilter}" data-graphic-filter="${escapeAttribute(filterId)}">${escapeHtml(label)}</button>`; }).join('');
       filters.querySelectorAll('[data-graphic-filter]').forEach((button) => button.addEventListener('click', () => { activeFilter = button.dataset.graphicFilter; renderFilters(); refresh(); }));
     };
-    grid.addEventListener('click', (event) => { const imageLink = event.target.closest('.portfolio-image-link'); if (imageLink && grid.contains(imageLink)) { event.preventDefault(); openArtwork(imageLink.closest('.portfolio-item')); } });
-    artworkModal?.querySelectorAll('[data-graphic-artwork-close]').forEach((element) => element.addEventListener('click', closeArtwork));
-    document.addEventListener('keydown', (event) => {
-      if (!artworkModal || artworkModal.hidden) return;
-      if (event.key === 'Escape') closeArtwork();
-      if (event.key === 'Tab') {
-        const focusable = [...artworkModal.querySelectorAll('button, [href], [tabindex]:not([tabindex="-1"])')];
-        if (focusable.length && ((event.shiftKey && document.activeElement === focusable[0]) || (!event.shiftKey && document.activeElement === focusable.at(-1)))) { event.preventDefault(); (event.shiftKey ? focusable.at(-1) : focusable[0]).focus(); }
-      }
-    });
+
+
     if ('IntersectionObserver' in window) { observer = new IntersectionObserver((entries) => entries.forEach((entry) => { if (entry.isIntersecting) { entry.target.classList.add('graphic-gallery-card-visible'); observer.unobserve(entry.target); } }), { threshold: .08 }); cardsInGrid().forEach((card) => observer.observe(card)); }
     renderFilters();
     return {
       refresh(query) { renderFilters(); return refresh(query); },
-      setLoading(value) { loading = value; refresh(); },
+      setLoading(value) { loading = value; renderFilters(); refresh(); },
       setError() { const heading = empty.querySelector('h4'); const message = empty.querySelector('p'); if (heading) heading.textContent = 'Graphic Design projects are temporarily unavailable.'; if (message) message.textContent = 'Please check back soon or contact Fetman Digital to discuss your brief.'; },
       destroy() {
         observer?.disconnect();
