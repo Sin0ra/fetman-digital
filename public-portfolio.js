@@ -8,9 +8,9 @@
   const managedCollections = [...departmentGrids.values()].map((grid) => grid.closest('.portfolio-collection')).filter(Boolean);
   const loadingMessage = document.querySelector('[data-portfolio-loading]');
   let graphicGallery;
-  if (!portfolio || !legacyGrid || !legacyCollection) return;
+  if (!portfolio) return;
 
-  legacyCollection.hidden = true;
+  if (legacyCollection) legacyCollection.hidden = true;
   managedCollections.forEach((collection) => { collection.hidden = true; });
   const initialGraphicCollection = departmentGrids.get('Graphic Design')?.closest('.portfolio-collection');
   if (initialGraphicCollection) initialGraphicCollection.hidden = false;
@@ -88,9 +88,11 @@
       result.projects.forEach((project) => {
         if (!isValidProject(project)) return;
         const target = departmentGrids.get(project.department) || legacyGrid;
-        target.append(createProjectCard(project));
+        if (target) target.append(createProjectCard(project));
       });
-      legacyCollection.hidden = legacyGrid.children.length === 0;
+      if (legacyCollection && legacyGrid) {
+        legacyCollection.hidden = legacyGrid.children.length === 0;
+      }
       managedCollections.forEach((collection) => {
         const grid = collection.querySelector('[data-portfolio-department]');
         collection.hidden = !grid || grid.children.length === 0;
