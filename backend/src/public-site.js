@@ -23,6 +23,8 @@ const PUBLIC_FILES = new Set([
   "assets/brand/ChatGPT Image Nov 17, 2026, 08_59_15 AM.jpg",
   "assets/brand/ChatGPT Image Nov 17, 2026, 08_59_20 AM.jpg",
   "assets/brand/fetmanlogo.webp",
+  "assets/brand/favicon.png",
+  "assets/brand/favicon.ico",
   "Branding img/fetman-company-profile-1200.jpg",
   "Branding img/deals-on-wheels-1200.jpg",
   "Branding img/dj-olga-bookings-1200.jpg",
