@@ -1,6 +1,6 @@
 const express = require("express");
 const path = require("node:path");
-const rateLimit = require("express-rate-limit");
+const { rateLimit } = require("express-rate-limit");
 const { z } = require("zod");
 const { sendEnquiry } = require("../smtp");
 

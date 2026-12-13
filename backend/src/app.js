@@ -1,7 +1,7 @@
 const express = require("express");
 const { randomBytes } = require("node:crypto");
 const path = require("node:path");
-const rateLimit = require("express-rate-limit");
+const { rateLimit } = require("express-rate-limit");
 const helmet = require("helmet");
 const session = require("express-session");
 const { createAuthRouter } = require("./routes/auth");

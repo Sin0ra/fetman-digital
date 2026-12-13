@@ -1,7 +1,7 @@
 const { randomBytes } = require("node:crypto");
 const argon2 = require("argon2");
 const express = require("express");
-const rateLimit = require("express-rate-limit");
+const { rateLimit } = require("express-rate-limit");
 const { z } = require("zod");
 const { requireCsrf } = require("../middleware/csrf");
 
